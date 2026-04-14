@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products
+    // Document ID: productId (string)
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required, 1-100 chars)
+    //   - price: number (required, positive)
+    //   - category: string (required, Men/Women/Kids/For You)
+    //   - image: string (required, max 2MB base64 or URL)
+    //   - rating: number (optional)
+    //   - reviews: number (optional)
+    //   - isNew: bool (optional)
+    //   - discount: number (optional)
+    //   - description: string (optional, max 2000 chars)
+    //   - deliveryTime: string (optional)
+    //   - updatedAt: timestamp (optional)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "anach1855@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'price', 'category']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.price is number && data.price >= 0 &&
+             data.category in ['Men', 'Women', 'Kids', 'For You'] &&
+             (!('image' in data) || (data.image is string && data.image.size() <= 1048576)) &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isValidProduct(request.resource.data) || isAdmin();
+      allow update: if (isValidProduct(request.resource.data) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available in the shop",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string", "enum": ["Men", "Women", "Kids", "For You"] },
+        "image": { "type": "string", "description": "Base64 or URL of the product image" },
+        "rating": { "type": "number" },
+        "reviews": { "type": "number" },
+        "isNew": { "type": "boolean" },
+        "discount": { "type": "number" },
+        "description": { "type": "string" },
+        "deliveryTime": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "price", "category", "image"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of product details (excluding heavy image data)"
+    },
+    "/productImages/{productId}": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "image": { "type": "string" }
+        },
+        "required": ["image"]
+      },
+      "description": "Collection of product images stored separately for performance"
+    }
+  }
+}
